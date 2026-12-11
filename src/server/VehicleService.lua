@@ -37,7 +37,7 @@ function V.place(c,track,slot,reset)
     c.position=pos+right*(slot%2==0 and 9 or -9)+Vector3.new(0,2.1,0)
     c.yaw=heading(d); c.speed=0; c.steer=0
     c.input={throttle=0,brake=0,steer=0}; c.lastInput=0
-    c.progress=Tracks.project(track,c.position); c.exitPos=track.spawn
+    c.progress,c.distance,c.trackSegment=Tracks.project(track,c.position); c.exitPos=track.spawn
     c.model:PivotTo(CFrame.new(c.position)*CFrame.Angles(0,c.yaw,0))
     local number=c.model:FindFirstChild("DriverNumber",true)
     local text=number and number:FindFirstChildWhichIsA("TextLabel")
@@ -148,7 +148,7 @@ function V.step(track,session,dt)
         if c.avatarRoot.Parent==nil or not c.player.Character or c.avatarRoot.Parent~=c.player.Character then V.remove(c.player); continue end
         local input=c.input
         if t-c.lastInput>0.5 then input={throttle=0,brake=0,steer=0} end
-        local pos=c.position; local progress,distance=Tracks.project(track,pos)
+        local pos=c.position; local progress,distance=c.progress,c.distance or 0
         local off=distance>track.def.width/2
         local neutral=session.flag=="RED" or session.phase=="GRID" or session.phase=="COUNTDOWN" or session.phase=="ENDED" or c.finished or c.disqualified
         local cap=session.flag=="SC" and 110 or session.flag=="VSC" and 150 or session.flag=="YELLOW" and 180 or Config.MaxSpeed
@@ -182,8 +182,8 @@ function V.step(track,session,dt)
         if c.assist then yawRate*=0.85 end
         c.yaw-=c.steer*yawRate*dt
         local nextPos=pos+forward(c.yaw)*mps*Config.StudsPerMeter*dt
-        local nextProgress,nextDistance=Tracks.project(track,nextPos)
-        if nextDistance>track.def.width/2+55 then
+        local nextProgress,nextDistance,nextSegment=Tracks.project(track,nextPos,c.trackSegment)
+        if nextDistance>track.def.width/2+29 then
             -- Return to the nearest track point, never award distance for recovery.
             local p,d=Tracks.at(track,nextProgress); nextPos=p+Vector3.new(0,2.1,0)
             c.yaw=heading(d); c.speed=0; c.valid=false; c.lapStart=nil; c.sectorStart=nil
@@ -198,14 +198,19 @@ function V.step(track,session,dt)
                 end
             end
         end
-        nextProgress,nextDistance=Tracks.project(track,nextPos)
+        nextProgress,nextDistance,nextSegment=Tracks.project(track,nextPos,nextSegment)
         if session.phase=="RUNNING" and not c.finished and not c.disqualified and session.flag~="RED" then timing(c,track,c.progress,nextProgress,nextDistance,t,session) end
-        c.progress=nextProgress; c.position=nextPos; c.offTrack=nextDistance>track.def.width/2
+        c.progress=nextProgress; c.distance=nextDistance; c.trackSegment=nextSegment; c.position=nextPos; c.offTrack=nextDistance>track.def.width/2
         c.tyre=math.max(40,c.tyre-(math.abs(c.steer)*c.speed/6000+brake/120+throttle/200)*dt)
         c.fuel=math.max(0,c.fuel-throttle*dt/90)
         if c.fuel==0 then c.speed=math.max(0,c.speed-8*dt) end
         c.tyreTemp+=((75+math.abs(c.steer)*23+brake*17+throttle*8)-c.tyreTemp)*dt*0.12
         c.model:PivotTo(CFrame.new(c.position)*CFrame.Angles(0,c.yaw,0))
+        if not c.lastVisualUpdate or t-c.lastVisualUpdate>0.1 then
+            c.lastVisualUpdate=t
+            c.model:SetAttribute("Steer",c.steer)
+            c.model:SetAttribute("Aero",c.aero==true)
+        end
     end
 end
 function V.rank(session,track)

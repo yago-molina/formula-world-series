@@ -11,3 +11,9 @@
 9. Switch circuits with Race Control, respawn each driver, verify track loads and timing resets.
 10. Test controller triggers, stick, camera, gears. Verify OBS game capture shows clean UI in broadcast mode.
 11. Increase clients gradually to 22 drivers plus staff; measure server FPS, network latency, frame times and camera jitter. Do not publish as a production league until these tests pass.
+
+## 0.2.0 visual acceptance
+- Start Play without FWSCarVisual in ServerStorage. Wait for "[FWS] Optimized textured car loaded locally: 6494 triangles." The model should replace the debug body after spawn. If an API warning appears, enable Mesh/Image APIs in Settings → Security and restart Play.
+- Confirm all four wheels rotate; front wheels turn; aero components visibly change in permitted zones. Confirm colors differ when choosing a different team.
+- Inspect asphalt, curves, grid, garages, barriers and grass while driving. No overlapping asphalt rectangles should remain; ribbon corners should line up.
+- Check 1280×720 and 1920×1080 with HUD, timing tower, map, paddock, race control and broadcast mode. Verify P opens/closes menu without obstructing driving by default.

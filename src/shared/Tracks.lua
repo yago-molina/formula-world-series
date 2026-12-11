@@ -1,14 +1,14 @@
--- Original proving grounds, not replicas of licensed real circuits.
+-- Original, widened development circuits. No licensed real track data is copied.
 local Tracks = {
-    {id="harbor", name="Harbor Test Circuit", width=45, laps=10, recharge=8500,
-     nodes={{0,0},{0,-580},{180,-790},{560,-790},{770,-600},{770,-320},{610,-170},{480,-240},{310,-100},{310,210},{130,340},{-100,280},{-150,110}},
-     aero={{0.01,0.18},{0.29,0.39}}},
-    {id="summit", name="Summit GP Test", width=44, laps=12, recharge=7000,
-     nodes={{0,0},{0,-620},{240,-850},{640,-790},{880,-490},{740,-230},{440,-330},{320,-120},{520,110},{390,400},{30,510},{-230,320},{-210,100}},
-     aero={{0.01,0.18},{0.27,0.39}}},
-    {id="speedway", name="Velocity Speedway Test", width=50, laps=15, recharge=8500,
-     nodes={{0,0},{0,-880},{160,-1150},{570,-1200},{850,-940},{850,-170},{680,90},{270,150},{60,100}},
-     aero={{0.01,0.24},{0.49,0.70}}},
+    {id="harbor", name="Harbor International", width=52, laps=10, recharge=8500,
+     nodes={{0,0},{0,-850},{0,-1350},{540,-1870},{1420,-1870},{2030,-1390},{2030,-690},{1670,-230},{1340,-420},{890,-80},{890,690},{390,1130},{-390,1060},{-440,810},{0,570},{0,320}},
+     aero={{0.008,0.155},{0.34,0.43}}},
+    {id="summit", name="Summit Grand Prix", width=50, laps=12, recharge=7000,
+     nodes={{0,0},{0,-850},{0,-1370},{620,-1960},{1580,-1830},{2320,-1130},{1970,-540},{1320,-740},{950,-280},{1320,260},{1100,940},{350,1380},{-510,1240},{-650,850},{0,570},{0,320}},
+     aero={{0.008,0.14},{0.27,0.36}}},
+    {id="speedway", name="Velocity International", width=56, laps=15, recharge=8500,
+     nodes={{0,0},{0,-1100},{0,-1650},{550,-2160},{1510,-2160},{2180,-1540},{2180,-220},{1690,470},{990,540},{400,870},{0,690},{0,350}},
+     aero={{0.008,0.23},{0.46,0.60}}},
 }
 local function catmull(a,b,c,d,t)
     return (b*2+(c-a)*t+(a*2-b*5+c*4-d)*t*t+(-a+b*3-c*3+d)*t*t*t)*0.5
@@ -20,7 +20,7 @@ function Tracks.build(def, vectorFactory)
     local points={}
     for i=1,#nodes do
         local a,b,c,d=nodes[(i-2)%#nodes+1],nodes[i],nodes[i%#nodes+1],nodes[(i+1)%#nodes+1]
-        local count=math.max(8,math.ceil((c-b).Magnitude/18))
+        local count=math.max(8,math.ceil((c-b).Magnitude/32))
         for k=0,count-1 do table.insert(points,catmull(a,b,c,d,k/count)) end
     end
     local lengths={0}; local total=0
@@ -32,22 +32,42 @@ function Tracks.build(def, vectorFactory)
 end
 function Tracks.at(track,distance)
     distance=distance%track.total
-    local i=1
-    while i<#track.points and track.lengths[i+1]<=distance do i+=1 end
-    local a,b=track.points[i],track.points[i%#track.points+1]
-    local t=(distance-track.lengths[i])/(track.lengths[i+1]-track.lengths[i])
-    return a:Lerp(b,t),(b-a).Unit,i
+    local lo,hi=1,#track.points
+    while lo<hi do local mid=math.floor((lo+hi+1)/2);if track.lengths[mid]<=distance then lo=mid else hi=mid-1 end end
+    local a,b=track.points[lo],track.points[lo%#track.points+1]
+    local t=(distance-track.lengths[lo])/(track.lengths[lo+1]-track.lengths[lo])
+    return a:Lerp(b,t),(b-a).Unit,lo
 end
-function Tracks.project(track,position)
-    local best=math.huge; local progress=0; local segment=1
+function Tracks.project(track,position,hint)
+    local best=math.huge;local progress=0;local segment=1
     local pos=track.newVector(position.X,0,position.Z)
-    for i,a in ipairs(track.points) do
-        local b=track.points[i%#track.points+1]; local delta=b-a
+    local n=#track.points
+    local function test(i)
+        local a=track.points[i];local b=track.points[i%n+1];local delta=b-a
         local t=math.clamp((pos-a):Dot(delta)/delta:Dot(delta),0,1)
         local dist=(pos-(a+delta*t)).Magnitude
-        if dist<best then best=dist; progress=track.lengths[i]+delta.Magnitude*t; segment=i end
+        if dist<best then best=dist;progress=track.lengths[i]+delta.Magnitude*t;segment=i end
     end
+    if hint and hint>=1 and hint<=n then
+        for k=-10,10 do test((hint-1+k)%n+1) end
+    end
+    if best>120 or not hint then for i=1,n do test(i) end end
     return progress,best,segment
+end
+-- Shared mitered boundaries: each ribbon segment uses the very same corner
+-- positions as the adjacent segment. No overlapping rectangular asphalt.
+function Tracks.ribbon(track,offset)
+    local out={};local points=track.points;local n=#points;local v=track.newVector
+    for i,p in ipairs(points) do
+        local a=(p-points[(i-2)%n+1]).Unit
+        local b=(points[i%n+1]-p).Unit
+        local ra=v(-a.Z,0,a.X);local rb=v(-b.Z,0,b.X)
+        local sum=ra+rb
+        local m=sum.Magnitude>0.001 and sum.Unit or rb
+        local factor=math.clamp(m:Dot(rb),0.65,1)
+        out[i]=p+m*(offset/factor)
+    end
+    return out
 end
 function Tracks.get(id)
     for _,def in ipairs(Tracks) do if def.id==id then return def end end

@@ -27,3 +27,21 @@ for _,def in ipairs(Tracks) do
  local a=Tracks.at(track,0);local b=Tracks.at(track,track.total);assert((a-b).Magnitude<1e-6)
  print("PASS",def.id,"length",math.floor(track.total),"studs",#track.points,"samples")
 end
+for _,def in ipairs(Tracks) do
+ local t=Tracks.build(def,vec)
+ local left,right=Tracks.ribbon(t,-def.width/2),Tracks.ribbon(t,def.width/2)
+ assert(#left==#t.points and #right==#t.points)
+ for i,p in ipairs(t.points) do
+  local width=(left[i]-right[i]).Magnitude
+  assert(width>=def.width-1e-5 and width<def.width*1.4,def.id.." miter width")
+  assert(((left[i]+right[i])*0.5-p).Magnitude<1e-6)
+  local _,_,seg=Tracks.project(t,p,i)
+  assert(seg>=1 and seg<=#t.points)
+ end
+ local _,start=Tracks.at(t,0)
+ for i=1,22 do
+  local _,d=Tracks.at(t,t.total-35-math.floor((i-1)/2)*27)
+  assert(dot(start,d)>0.95,def.id.." grid not straight")
+ end
+ print("PASS",def.id,"shared ribbon boundaries and straight 22-slot grid")
+end

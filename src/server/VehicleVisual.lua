@@ -1,6 +1,19 @@
 local ServerStorage=game:GetService("ServerStorage")
 local Config=require(game:GetService("ReplicatedStorage").FWS.Config)
 local Visual={}
+local assetId=require(script.Parent.CarAssetConfig).ModelAssetId
+if type(assetId)=="number" and assetId>0 and not ServerStorage:FindFirstChild("FWSCarVisual") then
+    task.spawn(function()
+        local ok,model=pcall(function() return game:GetService("InsertService"):LoadAsset(assetId) end)
+        if not ok then warn("[FWS] Native car load failed: "..tostring(model));return end
+        if not model:IsA("Model") or not model:FindFirstChildWhichIsA("BasePart",true) then model:Destroy();return end
+        for _,obj in ipairs(model:GetDescendants()) do
+            if obj:IsA("LuaSourceContainer") or obj:IsA("ProximityPrompt") or obj:IsA("ClickDetector") then obj:Destroy() end
+        end
+        model.Name="FWSCarVisual";model.Parent=ServerStorage
+        print("[FWS] Native model imported from asset "..assetId)
+    end)
+end
 local function piece(parent,name,size,cf,color,shape)
     local p=Instance.new("Part"); p.Name=name; p.Size=size; p.CFrame=cf; p.Anchored=true
     p.CanCollide=false; p.CanTouch=false; p.CanQuery=false; p.Material=Enum.Material.SmoothPlastic
@@ -9,7 +22,7 @@ local function piece(parent,name,size,cf,color,shape)
 end
 function Visual.create(parent,driver,team,slot)
     local car=Instance.new("Model"); car.Name="FWS_"..driver.UserId
-    car:SetAttribute("DriverId",driver.UserId); car:SetAttribute("Slot",slot)
+    car:SetAttribute("DriverId",driver.UserId); car:SetAttribute("Slot",slot); car:SetAttribute("TeamColor",team.color)
     local root=piece(car,"Chassis",Vector3.new(5,1.2,17),CFrame.new(),Color3.fromRGB(24,27,31)); root.Transparency=1
     car.PrimaryPart=root
     local source=ServerStorage:FindFirstChild("FWSCarVisual")

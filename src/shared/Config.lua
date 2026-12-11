@@ -1,5 +1,5 @@
 local Config = {
-    Version = "0.1.0",
+    Version = "0.2.0",
     GridSize = 22,
     MaxSpeed = 355,
     StudsPerMeter = 3.57142857,

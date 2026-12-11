@@ -4,6 +4,8 @@ local UIS=game:GetService("UserInputService")
 local RunService=game:GetService("RunService")
 local Config=require(RS.FWS.Config)
 local Interface=require(script.Parent.Interface)
+local CarRenderer=require(script.Parent.CarRenderer)
+CarRenderer.start()
 local remotes=RS.FWS:WaitForChild("Remotes")
 local player=Players.LocalPlayer
 local data=nil;local selected=nil;local view="driver";local cameraMode=1;local cameraCF=nil
@@ -23,7 +25,11 @@ local function cycle(dir)
 end
 local function nextCamera() cameraMode=cameraMode%3+1;cameraCF=nil end
 ui=Interface.new(send,{view=function(v) view=v;cameraCF=nil end,select=select,cycle=cycle,camera=nextCamera})
-remotes.Snapshot.OnClientEvent:Connect(function(d) data=d;ui.update(d) end)
+remotes.Snapshot.OnClientEvent:Connect(function(d)
+    d.visualStatus=CarRenderer.status
+    if d.me and CarRenderer.status=="ready" then d.me.imported=true end
+    data=d;ui.update(d)
+end)
 remotes.Notice.OnClientEvent:Connect(ui.notice)
 UIS.InputChanged:Connect(function(input)
     if input.UserInputType==Enum.UserInputType.Gamepad1 then
@@ -40,6 +46,7 @@ UIS.InputBegan:Connect(function(input,processed)
     if k==Enum.KeyCode.F2 then ui.toggle("director")
     elseif k==Enum.KeyCode.F3 then ui.toggle("broadcast")
     elseif k==Enum.KeyCode.F4 then ui.toggle("engineer")
+    elseif k==Enum.KeyCode.P then ui.togglePaddock()
     elseif k==Enum.KeyCode.V or k==Enum.KeyCode.ButtonR3 then nextCamera()
     elseif k==Enum.KeyCode.LeftBracket then cycle(-1)
     elseif k==Enum.KeyCode.RightBracket then cycle(1)
