@@ -1,0 +1,11 @@
+{
+  "name": "FormulaWorldSeries",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {"$ignoreUnknownInstances": true, "FWS": {"$path": "src/shared"}},
+    "ServerScriptService": {"$ignoreUnknownInstances": true, "FWS": {"$path": "src/server"}},
+    "StarterPlayer": {"$ignoreUnknownInstances": true, "StarterPlayerScripts": {"$ignoreUnknownInstances": true, "FWS": {"$path": "src/client"}}},
+    "ServerStorage": {"$ignoreUnknownInstances": true},
+    "Workspace": {"$ignoreUnknownInstances": true}
+  }
+}
