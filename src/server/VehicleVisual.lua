@@ -47,17 +47,6 @@ function Visual.create(parent,driver,team,slot)
         end
         car:SetAttribute("ImportedVisual",true)
     else
-        -- Deliberately simple collision/debug visual; used only before licensed mesh import.
-        piece(car,"TestBody",Vector3.new(3.6,1.4,11.8),CFrame.new(0,0,-0.8),team.color)
-        piece(car,"TestNose",Vector3.new(1.7,0.75,6.0),CFrame.new(0,-0.25,-6),team.color)
-        piece(car,"FrontWing",Vector3.new(7.3,0.23,2.0),CFrame.new(0,-0.45,-8.1),Color3.fromRGB(35,38,43))
-        piece(car,"RearWing",Vector3.new(6.2,0.4,1.6),CFrame.new(0,1.4,7.0),team.color)
-        piece(car,"Cockpit",Vector3.new(2.0,0.6,2.4),CFrame.new(0,0.8,0.5),Color3.fromRGB(30,32,35))
-        for _,x in ipairs({-3.05,3.05}) do
-            for _,z in ipairs({-5.7,5.6}) do
-                piece(car,"TestWheel",Vector3.new(1.7,3.0,3.0),CFrame.new(x,-0.25,z),Color3.fromRGB(25,26,28),Enum.PartType.Cylinder)
-            end
-        end
         car:SetAttribute("ImportedVisual",false)
     end
     local mark=Instance.new("BillboardGui"); mark.Name="DriverNumber"; mark.Size=UDim2.fromOffset(110,24); mark.StudsOffset=Vector3.new(0,3.4,0); mark.AlwaysOnTop=false; mark.MaxDistance=300; mark.Parent=root

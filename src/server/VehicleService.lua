@@ -3,6 +3,7 @@ local RS=game:GetService("ReplicatedStorage")
 local Config=require(RS.FWS.Config)
 local Tracks=require(RS.FWS.Tracks)
 local Energy=require(RS.FWS.Energy)
+local Handling=require(RS.FWS.Handling)
 local Visual=require(script.Parent.VehicleVisual)
 local V={}
 V.cars={}
@@ -50,7 +51,7 @@ function V.place(c,track,slot,reset)
         c.tyreTemp=85; c.compound="M"; c.offTrack=false
     end
 end
-function V.spawn(player,track,teamIndex)
+function V.spawn(player,track,teamIndex,simulation)
     if V.cars[player.UserId] then return false,"Car already spawned" end
     local occupied={}
     for _,c in pairs(V.cars) do occupied[c.slot]=true end
@@ -72,7 +73,7 @@ function V.spawn(player,track,teamIndex)
     local teamUsed=0
     for _,other in pairs(V.cars) do if other.team==team then teamUsed+=1 end end
     if teamUsed>=2 then return false,"Team already has two drivers" end
-    local c={player=player,slot=slot,team=team,model=Visual.create(folder,player,team,slot),avatarRoot=avatar,wasAnchored=avatar.Anchored,hidden={},autoGear=true,assist=true,gear=1}
+    local c={player=player,slot=slot,team=team,model=Visual.create(folder,player,team,slot),avatarRoot=avatar,wasAnchored=avatar.Anchored,hidden={},autoGear=not simulation,assist=not simulation,gear=1}
     for _,o in ipairs(char:GetDescendants()) do
         if o:IsA("BasePart") or o:IsA("Decal") then c.hidden[o]=o.Transparency; o.Transparency=1 end
     end
@@ -156,9 +157,9 @@ function V.step(track,session,dt)
         local throttle=neutral and 0 or input.throttle
         local brake=neutral and 1 or input.brake
         c.throttle=throttle; c.brake=brake
-        c.steer+=math.clamp(input.steer-c.steer,-dt*4,dt*4)
+        c.steer=Handling.steer(c.steer,input.steer,c.speed,c.assist,dt)
         local zone=aeroZone(track,progress)
-        c.aero=zone and input.aero and brake<0.2 and math.abs(c.steer)<0.35 and not neutral and session.flag=="GREEN"
+        c.aero=zone and (input.aero or c.assist) and brake<0.2 and math.abs(c.steer)<0.35 and not neutral and session.flag=="GREEN"
         local deployment=Energy.step(c.energy,dt,c.speed,throttle,brake,input.boost,input.overtake,not zone and session.kind=="RACE",neutral or session.flag~="GREEN")
         -- Longitudinal power model: combined combustion and electrical power, speed-dependent drag.
         local ms=c.speed/3.6
@@ -175,11 +176,11 @@ function V.step(track,session,dt)
         if c.speed>cap then decel+=math.min(15,(c.speed-cap)/8) end
         c.speed=math.clamp(c.speed+(accel-drag-decel)*3.6*dt,0,Config.MaxSpeed)
         if neutral and c.speed<2 then c.speed=0 end
-        if c.autoGear then c.gear=math.clamp(math.floor(c.speed/44)+1,1,8) end
+        if c.autoGear then c.gear=Handling.automatic(c.speed,c.gear) end
         -- Bicycle kinematics; yaw rate is constrained by lateral grip.
         local mps=c.speed/3.6; local lateralG=(off and 0.7 or 1.7+math.min(mps/70,2.2))*(c.tyre/100*0.25+0.75)
         local yawRate=math.min(mps/3.6*0.43,lateralG*9.81/math.max(mps,1))
-        if c.assist then yawRate*=0.85 end
+        yawRate*=Handling.grip(c.assist,brake,throttle,c.speed)
         c.yaw-=c.steer*yawRate*dt
         local nextPos=pos+forward(c.yaw)*mps*Config.StudsPerMeter*dt
         local nextProgress,nextDistance,nextSegment=Tracks.project(track,nextPos,c.trackSegment)
@@ -235,7 +236,7 @@ end
 function V.telemetry(c)
     if not c then return nil end
     return {id=c.player.UserId,name=c.player.Name,slot=c.slot,team=c.team.name,color=c.team.color,speed=c.speed,gear=c.gear,energy=c.energy.stored/40,
-        deploy=c.energy.deployment,recharge=c.energy.recovery,harvested=c.energy.harvested,limit=c.energy.limit,eligible=c.energy.eligible,aero=c.aero,
+        ersMode=c.energy.mode,deploy=c.energy.deployment,recharge=c.energy.recovery,harvested=c.energy.harvested,limit=c.energy.limit+(c.energy.eligible and 500 or 0),eligible=c.energy.eligible,aero=c.aero,
         laps=c.laps,best=c.best,last=c.last,lastValid=c.lastValid,lapTime=c.lapStart and now()-c.lapStart or 0,sector=c.sector,sectors=c.sectors,
         tyre=c.tyre,tyreTemp=c.tyreTemp,fuel=c.fuel,compound=c.compound,throttle=c.throttle or 0,brake=c.brake or 0,steer=c.steer,
         offTrack=c.offTrack,valid=c.valid,penalty=c.penalty,finished=c.finished,dq=c.disqualified==true,autoGear=c.autoGear,assist=c.assist,

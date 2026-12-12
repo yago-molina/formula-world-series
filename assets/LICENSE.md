@@ -9,3 +9,5 @@ Adapted for Formula World Series: decoded meshopt geometry, replaced original KT
 Files: fws-26.fbx (Studio import), fws-26.glb (alternative), fws-26-livery.png, carbon.png.
 
 0.2.0 additions: fws-26-optimized.fbx (6,494 triangles), fws-runtime-atlas.png (original FWS palette and texture atlas), and embedded compressed geometry/texture data in src/client/CarAssetData.lua. Optimized from the same CC0 model, not a separate newly modeled vehicle. Source preparation scripts are in tools/.
+
+0.3.0: restored full LOD1 geometry (11,920 triangles) and authored normals from the Tevy source. Runtime pearl/red atlas derived from the FWS skin. Legacy FBX and GLB files unchanged.

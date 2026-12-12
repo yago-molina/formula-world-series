@@ -1,7 +1,7 @@
 -- Energy kJ, power kW, time s. FIA 2026-inspired configurable model.
 local Energy={}
 function Energy.new(limit)
-    return {stored=4000, harvested=0, limit=limit or 8500, deployment=0, recovery=0, eligible=false, nextEligible=false}
+    return {mode="balanced",stored=4000, harvested=0, limit=limit or 8500, deployment=0, recovery=0, eligible=false, nextEligible=false}
 end
 function Energy.cap(speed,overtake,limited)
     local p
@@ -15,8 +15,10 @@ end
 function Energy.step(e,dt,speed,throttle,brake,boost,overtake,limited,neutral)
     local extra= e.eligible and 500 or 0
     local cap=Energy.cap(speed,overtake and e.eligible,limited)
-    local base=math.min(cap,200*throttle)
-    local requested=boost and math.min(cap,base+150) or base
+    local basePower=200
+    if e.mode=="save" then basePower=75 elseif e.mode=="attack" then basePower=300 end
+    local base=math.min(cap,basePower*throttle)
+    local requested=boost and cap*throttle or base
     if overtake and e.eligible then requested=cap*throttle end
     if neutral or brake>0.05 or throttle<0.15 then requested=0 end
     e.deployment=math.min(requested,e.stored/math.max(dt,0.001))

@@ -1,0 +1,8 @@
+local H=require("../src/shared/Handling")
+assert(H.automatic(62,1)==2 and H.automatic(60,2)==2)
+assert(H.automatic(52,2)==1 and H.automatic(355,1)==8)
+assert(H.steer(0,1,320,true,.1)<H.steer(0,1,50,true,.1))
+assert(H.steer(.3,0,320,true,.1)==0)
+assert(H.grip(false,1,0,180)<H.grip(false,0,0,180))
+assert(H.shiftFraction(400,8)==1)
+print("PASS gear hysteresis, steering and combined grip")

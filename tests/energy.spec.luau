@@ -22,3 +22,12 @@ a.stored=0;a.harvested=7400; E.step(a,1,100,0,1,false,false,false,false)
 near(a.harvested,7500)
 E.newLap(a);assert(not a.eligible)
 print("PASS energy power curves, capacity, recharge limits and overtake lifecycle")
+for mode,power in pairs({save=75,balanced=200,attack=300}) do
+    local e=E.new()
+    e.mode=mode
+    near(E.step(e,.1,200,1,0,false,false,false,false),power)
+    near(E.step(e,.1,200,1,0,true,false,false,false),350)
+    near(E.step(e,.1,200,1,1,true,false,false,false),0)
+    near(E.step(e,.1,200,1,0,true,false,false,true),0)
+end
+print("PASS ERS maps, override, brake and neutral")

@@ -115,7 +115,7 @@ local function command(p,raw)
         if frozen[uid(p)] then return result(false,"Driver frozen") end
         stopFly(p)
         local team=tonumber(args[2]); if args[2] and (not team or team%1~=0 or team<1 or team>11) then return result(false,"Team 1–11") end
-        local ok,msg=V.spawn(p,track,team); return result(ok,msg)
+        local ok,msg=V.spawn(p,track,team,args[3]=="sim"); return result(ok,msg)
     elseif cmd=="delete" then
         if args[2] and isDirector(p) then
             local t=target(); if not t then return result(false,"Player not found") end
@@ -126,6 +126,12 @@ local function command(p,raw)
         if not c then return result(false,"No car") end
         if session.kind=="RACE" and session.phase=="RUNNING" then return result(false,"Reset disabled in race; contact Race Control") end
         V.place(c,track,c.slot,true); return result(true,"Car reset")
+    elseif cmd=="ers" then
+        if not c then return result(false,"Spawn a car first") end
+        local mode=args[2]
+        if mode~="save" and mode~="balanced" and mode~="attack" then return result(false,"ERS: save / balanced / attack") end
+        c.energy.mode=mode
+        return
     elseif cmd=="autogear" or cmd=="assist" then
         if not c then return result(false,"Spawn a car first") end
         if args[2]~="on" and args[2]~="off" then return result(false,"Choose on/off") end
@@ -257,7 +263,7 @@ local function sendSnapshots()
                 else gap=math.max(0,((leader.laps-c.laps)*track.total+leader.progress-c.progress)/math.max(leader.speed*Config.StudsPerMeter/3.6,10)) end
             elseif c.best>0 and leader.best>0 then gap=c.best-leader.best end
         end
-        ranking[i]={id=uid(c.player),name=c.player.Name,slot=c.slot,team=c.team.short,color=c.team.color,laps=c.laps,best=c.best,gap=gap,compound=c.compound,penalty=c.penalty,dq=c.disqualified==true,finished=c.finished,progress=c.progress/track.total}
+        ranking[i]={id=uid(c.player),name=c.player.Name,slot=c.slot,team=c.team.short,speed=math.round(c.speed),gear=c.gear,color=c.team.color,laps=c.laps,best=c.best,gap=gap,compound=c.compound,penalty=c.penalty,dq=c.disqualified==true,finished=c.finished,progress=c.progress/track.total}
     end
     local points={}
     for i=1,#track.points,math.max(1,math.floor(#track.points/75)) do table.insert(points,track.points[i]) end

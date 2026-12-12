@@ -28,6 +28,11 @@ ui=Interface.new(send,{view=function(v) view=v;cameraCF=nil end,select=select,cy
 remotes.Snapshot.OnClientEvent:Connect(function(d)
     d.visualStatus=CarRenderer.status
     if d.me and CarRenderer.status=="ready" then d.me.imported=true end
+    if selected then
+        local found=false
+        for _,r in ipairs(d.ranking) do if r.id==selected then found=true;break end end
+        if not found then select(nil) end
+    end
     data=d;ui.update(d)
 end)
 remotes.Notice.OnClientEvent:Connect(ui.notice)
@@ -43,6 +48,9 @@ local mouse=player:GetMouse();local selectedProp=nil
 UIS.InputBegan:Connect(function(input,processed)
     if processed or focused() then return end
     local k=input.KeyCode
+    if k==Enum.KeyCode.M or k==Enum.KeyCode.DPadRight then ui.page(1);return end
+    if k==Enum.KeyCode.DPadLeft then ui.page(-1);return end
+    if k==Enum.KeyCode.G or k==Enum.KeyCode.DPadUp then if data and data.me then ui.changeMode() end;return end
     if k==Enum.KeyCode.F2 then ui.toggle("director")
     elseif k==Enum.KeyCode.F3 then ui.toggle("broadcast")
     elseif k==Enum.KeyCode.F4 then ui.toggle("engineer")
@@ -69,18 +77,19 @@ local acc=0
 RunService.Heartbeat:Connect(function(dt)
     acc+=dt;if acc<1/Config.InputHz then return end;acc=0
     if not data then return end
-    local block=focused()
+    local block=focused() or ui.menu.Visible or view~="driver"
+    local touch=ui.touch
     if data.me then
-        local steer=block and 0 or math.clamp(key(Enum.KeyCode.D)-key(Enum.KeyCode.A)+stick,-1,1)
-        remotes.Input:FireServer({throttle=block and 0 or math.max(key(Enum.KeyCode.W),triggerR),brake=block and 0 or math.max(key(Enum.KeyCode.S),triggerL),
-            steer=steer,boost=not block and (key(Enum.KeyCode.E)==1 or gamepadDown(Enum.KeyCode.ButtonX)),
-            overtake=not block and (key(Enum.KeyCode.Q)==1 or gamepadDown(Enum.KeyCode.ButtonY)),
-            aero=not block and (key(Enum.KeyCode.R)==1 or gamepadDown(Enum.KeyCode.ButtonB))})
+        local steer=block and 0 or math.clamp(key(Enum.KeyCode.D)-key(Enum.KeyCode.A)+stick+(touch.right or 0)-(touch.left or 0),-1,1)
+        remotes.Input:FireServer({throttle=block and 0 or math.max(key(Enum.KeyCode.W),triggerR,touch.gas or 0),brake=block and 0 or math.max(key(Enum.KeyCode.S),triggerL,touch.brake or 0),
+            steer=steer,boost=not block and (touch.boost==1 or key(Enum.KeyCode.E)==1 or gamepadDown(Enum.KeyCode.ButtonX)),
+            overtake=not block and (touch.pass==1 or key(Enum.KeyCode.Q)==1 or gamepadDown(Enum.KeyCode.ButtonY)),
+            aero=not block and (touch.wing==1 or key(Enum.KeyCode.R)==1 or gamepadDown(Enum.KeyCode.ButtonB))})
     end
     if data.fly then
         local cam=workspace.CurrentCamera
         local dir=Vector3.zero
-        if not block and cam then
+        if not focused() and cam then
             dir=cam.CFrame.LookVector*(key(Enum.KeyCode.W)-key(Enum.KeyCode.S))+cam.CFrame.RightVector*(key(Enum.KeyCode.D)-key(Enum.KeyCode.A))+Vector3.yAxis*(key(Enum.KeyCode.Space)-key(Enum.KeyCode.LeftControl))
             if dir.Magnitude>1 then dir=dir.Unit end
         end
@@ -95,13 +104,13 @@ RunService.RenderStepped:Connect(function(dt)
     elseif view=="engineer" and data and data.engineer then id=data.engineer.id end
     local model=id and carModel(id)
     if model and model.PrimaryPart then
-        local cf=model.PrimaryPart.CFrame;local pos=cf.Position;local forward=cf.LookVector
+        local cf=CarRenderer.pose(model);local pos=cf.Position;local forward=cf.LookVector
         local desired
         if cameraMode==1 then desired=CFrame.lookAt(pos-forward*23+Vector3.new(0,9,0),pos+forward*12+Vector3.new(0,2,0))
         elseif cameraMode==2 then desired=CFrame.lookAt(pos+Vector3.new(0,3.5,0)-forward*1.2,pos+forward*70+Vector3.new(0,2,0))
         else desired=CFrame.lookAt(pos-forward*40+cf.RightVector*29+Vector3.new(0,28,0),pos+forward*8) end
         camera.CameraType=Enum.CameraType.Scriptable
-        cameraCF=cameraCF and cameraCF:Lerp(desired,1-math.exp(-dt*14)) or desired
+        cameraCF=cameraMode==3 and cameraCF and cameraCF:Lerp(desired,1-math.exp(-dt*14)) or desired
         camera.CFrame=cameraCF;camera.Focus=CFrame.new(pos);camera.FieldOfView=70
     else
         if camera.CameraType==Enum.CameraType.Scriptable then camera.CameraType=Enum.CameraType.Custom end
