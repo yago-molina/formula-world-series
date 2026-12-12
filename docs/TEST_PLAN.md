@@ -19,7 +19,12 @@
 - Check 1280×720 and 1920×1080 with HUD, timing tower, map, paddock, race control and broadcast mode. Verify P opens/closes menu without obstructing driving by default.
 
 ## 0.3.0 Studio acceptance — pending
-- Without a native visual, check the lightweight car while loading and confirm the 11,920 triangle message in Output. Inspect wheels, shadows, halo, team accents, nose alignment and both aero states. Disable mesh access and verify lightweight fallback, including respawn and track changes.
+- Without a native visual, check the lightweight car while loading and confirm the 18,520 triangle message in Output. Inspect wheels, shadows, halo, team accents, nose alignment and both aero states. Disable mesh access and verify lightweight fallback, including respawn and track changes.
 - Spawn both profiles. Verify manual gears Z/X, assisted straight-line aero in a permitted zone, combined braking and steering, and E/Q overrides. Compare ERS consumption on the same straight for each mode.
 - Cycle MFD pages, test PT/EN, hold touch throttle while steering in landscape, drag fingers outside buttons, then release. Check menu focus and gear changes with a gamepad.
 - Use two clients, then a full grid. Switch timing metrics and TV cameras, remove the followed driver, verify engineer telemetry and check client frame time and memory after respawns.
+
+## 0.4.0 Studio checks — pending
+- On a fresh Rojo sync, check Output for 18520 triangles. Confirm a stale FWSCarVisual is ignored with UseNativeVisual=false and ModelAssetId=0.
+- Spawn two different teams, then a second car for the same team. Inspect the shared skins, wheel axes and flap travel, including with low graphics. Switch tracks and respawn. Compare APX with the Blender preview.
+- Confirm approach markers face the driver, the checkerboard is continuous, the rail closes on Summit and Velocity, and all garage signs face pit lane. Verify mesh/image budget fallback and frame times with a full grid.

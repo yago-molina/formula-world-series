@@ -1,8 +1,9 @@
 local RS=game:GetService("ReplicatedStorage")
 local Lighting=game:GetService("Lighting")
 local Tracks=require(RS.FWS.Tracks)
+local Config=require(RS.FWS.Config)
 local S={}
-local palette={asphalt=Color3.fromRGB(54,57,61),grass=Color3.fromRGB(71,100,59),white=Color3.fromRGB(226,229,229),red=Color3.fromRGB(189,43,51),steel=Color3.fromRGB(133,143,153),dark=Color3.fromRGB(26,32,40),lime=Color3.fromRGB(179,243,61)}
+local palette={asphalt=Color3.fromRGB(54,57,61),grass=Color3.fromRGB(71,100,59),white=Color3.fromRGB(226,229,229),red=Color3.fromRGB(189,43,51),steel=Color3.fromRGB(133,143,153),dark=Color3.fromRGB(26,32,40)}
 local function part(parent,name,size,cf,color,material,collide,shape)
  local p=Instance.new(shape or "Part"); p.Name=name;p.Size=size;p.CFrame=cf;p.Anchored=true
  p.Color=color;p.Material=material;p.CanCollide=collide~=false;p.CanTouch=false;p.CanQuery=collide~=false;p.CastShadow=false
@@ -69,26 +70,53 @@ function S.load(id)
  local edges=Instance.new("Folder");edges.Name="KerbsAndBoundaries";edges.Parent=folder
  local half=def.width/2;local left,right=Tracks.ribbon(track,-half),Tracks.ribbon(track,half)
  ribbon(surface,track,left,right,0.5,0.1,palette.asphalt,Enum.Material.Asphalt,true)
+ local accent=({harbor=Color3.fromRGB(29,152,210),summit=Color3.fromRGB(212,63,49),speedway=Color3.fromRGB(234,161,48)})[def.id] or palette.red
  for _,sign in ipairs({-1,1}) do
   offsetLine(edges,track,sign*(half-0.65),0.5,0.045,0.375,palette.white,Enum.Material.SmoothPlastic,false)
-  local kerb=Tracks.ribbon(track,sign*(half+1.3))
-  for i,p in ipairs(kerb) do
-   local q=kerb[i%#kerb+1]
-   -- Taller kerbs and alternating colors, without asphalt overlap.
-   section(edges,"Kerb",p,q,2.9,0.18,0.06,i%2==0 and palette.red or palette.white,Enum.Material.SmoothPlastic,false)
-  end
+  local kerb=Tracks.ribbon(track,sign*(half+1.4))
+  local runoff=Tracks.ribbon(track,sign*(half+9))
   local rail=Tracks.ribbon(track,sign*(half+32))
-  for i=1,#rail,2 do
-   local j=(i+1)%#rail+1
-   section(edges,"Barrier",rail[i],rail[j],0.8,3.2,1.48,palette.steel,Enum.Material.Metal,true)
+  local count=#rail
+  for i,p in ipairs(kerb) do
+   local j=i%count+1
+   local incoming=(track.points[i]-track.points[(i-2)%count+1]).Unit
+   local outgoing=(track.points[j]-track.points[i]).Unit
+   local turn=incoming.X*outgoing.Z-incoming.Z*outgoing.X
+   if math.abs(turn)>.032 then
+    -- Short alternating kerb blocks on bends only. Top sits just above asphalt.
+    local mid=p:Lerp(kerb[j],.5)
+    section(edges,"Kerb",p,mid,3.1,.16,.315,palette.red,Enum.Material.Concrete,false)
+    section(edges,"Kerb",mid,kerb[j],3.1,.16,.315,palette.white,Enum.Material.Concrete,false)
+    if turn*sign<0 then
+     section(edges,"Runoff",runoff[i],runoff[j],13,.28,.04,accent,Enum.Material.Asphalt,false)
+    end
+   end
   end
+  for i=1,count,2 do
+   local j=(i+math.min(2,count-i+1)-1)%count+1
+   local p,q=rail[i],rail[j]
+   section(edges,"Barrier",p,q,.85,3.2,1.48,palette.steel,Enum.Material.Metal,true)
+   if i%6==1 then
+    section(edges,"Cap",p,q,1,.4,3.24,accent,Enum.Material.Metal,false)
+   end
+  end
+ end
+ for _,board in ipairs(Tracks.brakingBoards(track,Config.StudsPerMeter)) do
+  local p,d=Tracks.at(track,board.distance)
+  local base=p+d:Cross(Vector3.yAxis)*(half+5)*board.side
+  local cf=CFrame.lookAt(base,base-d)
+  part(edges,"Post",Vector3.new(.4,3,.4),cf*CFrame.new(0,1.5,0),palette.steel,Enum.Material.Metal,false)
+  local sign=part(edges,"BrakeMarker",Vector3.new(7,4,.3),cf*CFrame.new(0,4,0),palette.dark,Enum.Material.SmoothPlastic,false)
+  signage(edges,sign,tostring(board.meters))
  end
  local start,forward=Tracks.at(track,0);local side=forward:Cross(Vector3.yAxis)
  local flat=CFrame.lookAt(start,start+forward)
  -- 22 grid bays sit on the genuinely straight approach to the line.
  for i=0,15 do
   local x=(i-7.5)*def.width/16
-  part(folder,"FinishLine",Vector3.new(def.width/16,0.045,3),flat*CFrame.new(x,0.39,0),i%2==0 and palette.white or palette.dark,Enum.Material.SmoothPlastic,false)
+  for row=0,1 do
+   part(folder,"FinishLine",Vector3.new(def.width/16,0.045,2),flat*CFrame.new(x,0.39,row*2-1),(i+row)%2==0 and palette.white or palette.dark,Enum.Material.SmoothPlastic,false)
+  end
  end
  for slot=1,22 do
   local p,d=Tracks.at(track,track.total-35-math.floor((slot-1)/2)*27)
@@ -111,8 +139,10 @@ function S.load(id)
   part(paddock,"GarageBack",Vector3.new(2,11,36),baseCF*CFrame.new(15,5.5,0),palette.dark,Enum.Material.Concrete)
   for _,dz in ipairs({-17.5,17.5}) do part(paddock,"GarageDivider",Vector3.new(32,11,1),baseCF*CFrame.new(0,5.5,dz),palette.dark,Enum.Material.Concrete) end
   part(paddock,"GarageRoof",Vector3.new(34,1,36),baseCF*CFrame.new(0,11.5,0),palette.steel,Enum.Material.Metal)
-  local sign=part(paddock,"GarageSign",Vector3.new(31,2,0.5),baseCF*CFrame.new(0,10.1,-18.1),palette.dark,Enum.Material.SmoothPlastic,false)
-  signage(paddock,sign,("FWS  /  %02d"):format(i))
+  local sign=part(paddock,"GarageSign",Vector3.new(34,2.5,0.5),baseCF*CFrame.new(-16,10.1,0)*CFrame.Angles(0,math.pi/2,0),palette.dark,Enum.Material.SmoothPlastic,false)
+  signage(paddock,sign,("%02d   /   %s"):format(i,string.upper(Config.Teams[i].name)))
+  part(paddock,"TeamBand",Vector3.new(.5,.65,35),baseCF*CFrame.new(-16,11.75,0),Config.Teams[i].color,Enum.Material.SmoothPlastic,false)
+  part(paddock,"Box",Vector3.new(7,.06,24),pitCF*CFrame.new(13,.32,z),Config.Teams[i].color,Enum.Material.SmoothPlastic,false)
  end
  local spawn=Instance.new("SpawnLocation");spawn.Name="PaddockSpawn";spawn.Size=Vector3.new(12,1,12);spawn.Anchored=true;spawn.Neutral=true;spawn.Duration=0;spawn.CFrame=pitCF*CFrame.new(6,1,190);spawn.Parent=paddock
  track.spawn=spawn.Position+Vector3.new(0,4,0)
@@ -121,14 +151,20 @@ function S.load(id)
  for step=1,8 do
   part(grand,"StandStep",Vector3.new(5,step*1.6,190),grandCF*CFrame.new(-step*4.7,step*0.8,0),step%2==0 and palette.steel or Color3.fromRGB(77,92,106),Enum.Material.Concrete)
  end
+ for z=-90,90,30 do
+  part(grand,"RoofPost",Vector3.new(1,19,1),grandCF*CFrame.new(-43,9.5,z),palette.steel,Enum.Material.Metal,false)
+  part(grand,"Truss",Vector3.new(43,.75,.8),grandCF*CFrame.new(-23,17.8,z),palette.steel,Enum.Material.Metal,false)
+ end
+ part(grand,"Fascia",Vector3.new(1,2,200),grandCF*CFrame.new(-1,19,0),accent,Enum.Material.Metal,false)
  part(grand,"Roof",Vector3.new(44,1.5,200),grandCF*CFrame.new(-23,19,0),palette.dark,Enum.Material.Metal)
  local gantry=flat*CFrame.new(0,22,0)
  local gan=part(folder,"Gantry",Vector3.new(def.width+10,4,2.2),gantry,palette.dark,Enum.Material.Metal)
- signage(folder,gan,"FORMULA WORLD SERIES")
+ gan.CFrame=gantry*CFrame.Angles(0,math.pi,0)
+ signage(folder,gan,"FWS   /   "..string.upper(def.name))
  for _,x in ipairs({-half-3,half+3}) do part(folder,"GantryPost",Vector3.new(2,23,2),flat*CFrame.new(x,11.5,0),palette.dark,Enum.Material.Metal) end
  track.lights={}
  for i=1,5 do
-  local light=part(folder,"Light_"..i,Vector3.new(2.4,2.4,1.5),gantry*CFrame.new((i-3)*5,-3,-1),palette.dark,Enum.Material.SmoothPlastic,false)
+  local light=part(folder,"Light_"..i,Vector3.new(2.4,2.4,1.5),gantry*CFrame.new((i-3)*5,-3,1),palette.dark,Enum.Material.SmoothPlastic,false)
   track.lights[i]=light
  end
  return track

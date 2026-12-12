@@ -1,12 +1,13 @@
 local Config = {
-    Version = "0.3.0",
+    Version = "0.4.0",
     GridSize = 22,
     MaxSpeed = 355,
     StudsPerMeter = 3.57142857,
     TrackWidth = 42,
     CarLength = 19.5,
     CarWidth = 7.2,
-    CarModelYaw = math.pi, -- change to 0 if imported visual already points down local -Z
+    UseNativeVisual = false, -- leave off for the animated, team-textured GLB conversion
+    CarModelYaw = 0, -- FWS26.glb faces local -Z
     InputHz = 20,
     SnapshotHz = 8,
     StepHz = 30,

@@ -45,3 +45,13 @@ for _,def in ipairs(Tracks) do
  end
  print("PASS",def.id,"shared ribbon boundaries and straight 22-slot grid")
 end
+for _,def in ipairs(Tracks) do
+ local t=Tracks.build(def,vec)
+ local boards=Tracks.brakingBoards(t,3.57142857)
+ assert(#boards==3*#def.braking)
+ for _,b in ipairs(boards) do
+  assert(math.abs((b.anchor-b.distance)%t.total/3.57142857-b.meters)<1e-5)
+  assert(math.abs(b.side)==1)
+ end
+ print("PASS",def.id,#boards,"braking boards")
+end

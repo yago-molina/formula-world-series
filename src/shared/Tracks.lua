@@ -1,12 +1,12 @@
 -- Original, widened development circuits. No licensed real track data is copied.
 local Tracks = {
-    {id="harbor", name="Harbor International", width=52, laps=10, recharge=8500,
+    {id="harbor", name="Harbor International", braking={3,5,8,11,13}, width=52, laps=10, recharge=8500,
      nodes={{0,0},{0,-850},{0,-1350},{540,-1870},{1420,-1870},{2030,-1390},{2030,-690},{1670,-230},{1340,-420},{890,-80},{890,690},{390,1130},{-390,1060},{-440,810},{0,570},{0,320}},
      aero={{0.008,0.155},{0.34,0.43}}},
-    {id="summit", name="Summit Grand Prix", width=50, laps=12, recharge=7000,
+    {id="summit", name="Summit Grand Prix", braking={3,6,8,11,13}, width=50, laps=12, recharge=7000,
      nodes={{0,0},{0,-850},{0,-1370},{620,-1960},{1580,-1830},{2320,-1130},{1970,-540},{1320,-740},{950,-280},{1320,260},{1100,940},{350,1380},{-510,1240},{-650,850},{0,570},{0,320}},
      aero={{0.008,0.14},{0.27,0.36}}},
-    {id="speedway", name="Velocity International", width=56, laps=15, recharge=8500,
+    {id="speedway", name="Velocity International", braking={3,5,7,9}, width=56, laps=15, recharge=8500,
      nodes={{0,0},{0,-1100},{0,-1650},{550,-2160},{1510,-2160},{2180,-1540},{2180,-220},{1690,470},{990,540},{400,870},{0,690},{0,350}},
      aero={{0.008,0.23},{0.46,0.60}}},
 }
@@ -17,8 +17,9 @@ function Tracks.build(def, vectorFactory)
     local newVector=vectorFactory or Vector3.new
     local nodes={}
     for _,p in ipairs(def.nodes) do table.insert(nodes,newVector(p[1],0,p[2])) end
-    local points={}
+    local points,anchors={},{}
     for i=1,#nodes do
+        anchors[i]=#points+1
         local a,b,c,d=nodes[(i-2)%#nodes+1],nodes[i],nodes[i%#nodes+1],nodes[(i+1)%#nodes+1]
         local count=math.max(8,math.ceil((c-b).Magnitude/32))
         for k=0,count-1 do table.insert(points,catmull(a,b,c,d,k/count)) end
@@ -28,7 +29,7 @@ function Tracks.build(def, vectorFactory)
         total+=(points[i%#points+1]-p).Magnitude
         lengths[i+1]=total
     end
-    return {def=def,points=points,lengths=lengths,total=total,newVector=newVector}
+    return {anchors=anchors,def=def,points=points,lengths=lengths,total=total,newVector=newVector}
 end
 function Tracks.at(track,distance)
     distance=distance%track.total
@@ -37,6 +38,20 @@ function Tracks.at(track,distance)
     local a,b=track.points[lo],track.points[lo%#track.points+1]
     local t=(distance-track.lengths[lo])/(track.lengths[lo+1]-track.lengths[lo])
     return a:Lerp(b,t),(b-a).Unit,lo
+end
+-- Mark distances to selected corner reference points along the racing surface.
+function Tracks.brakingBoards(track,studsPerMeter)
+    local boards={}
+    for _,index in ipairs(track.def.braking or {}) do
+        local anchor=track.lengths[track.anchors[index]]
+        local _,approach=Tracks.at(track,anchor-100)
+        local _,exit=Tracks.at(track,anchor+100)
+        local side=approach.X*exit.Z-approach.Z*exit.X>0 and -1 or 1
+        for _,meters in ipairs({150,100,50}) do
+            table.insert(boards,{distance=(anchor-meters*studsPerMeter)%track.total,side=side,meters=meters,anchor=anchor})
+        end
+    end
+    return boards
 end
 function Tracks.project(track,position,hint)
     local best=math.huge;local progress=0;local segment=1

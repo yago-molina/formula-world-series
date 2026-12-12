@@ -23,9 +23,10 @@ end
 function Visual.create(parent,driver,team,slot)
     local car=Instance.new("Model"); car.Name="FWS_"..driver.UserId
     car:SetAttribute("DriverId",driver.UserId); car:SetAttribute("Slot",slot); car:SetAttribute("TeamColor",team.color)
+    car:SetAttribute("TeamCode",team.short)
     local root=piece(car,"Chassis",Vector3.new(5,1.2,17),CFrame.new(),Color3.fromRGB(24,27,31)); root.Transparency=1
     car.PrimaryPart=root
-    local source=ServerStorage:FindFirstChild("FWSCarVisual")
+    local source=(assetId>0 or Config.UseNativeVisual) and ServerStorage:FindFirstChild("FWSCarVisual")
     if source and source:IsA("Model") and source:FindFirstChildWhichIsA("BasePart",true) then
         local model=source:Clone()
         for _,o in ipairs(model:GetDescendants()) do

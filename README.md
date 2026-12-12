@@ -1,12 +1,22 @@
-# Formula World Series | 0.3.0 — cockpit and broadcast
+# Formula World Series | 0.4.0 — FWS26
 
 Competitive multiplayer single-seater racing prototype for Roblox. PT/EN interface foundation, original branding. The rules are inspired by the FIA 2026 technical and sporting regulations; this is not affiliated with Formula 1, and is not yet a certified physics simulation.
+
+![FWS26 Apex Racing rendered from the optimized GLB in Blender](assets/2026/APX-preview.jpg)
+
+## 0.4.0 — modelo 2026 e circuitos
+
+- [2026 F1 CAR de Abu Saif](https://sketchfab.com/3d-models/2026-f1-car-2ab508a1dc614e9d9c82e29a7c05dfe2), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A adaptação reduz 714.306 triângulos para 18.520, com oito grupos animáveis, novas normais, UVs e 11 pinturas originais do FWS. Mantenha o crédito também na descrição da experiência publicada.
+- [FWS26.glb](assets/2026/FWS26.glb) inclui a pintura APX. As demais texturas PNG usam o mesmo mapeamento. Rojo sincroniza os módulos gerados em src/client/CarMeshes e CarAssetData. O jogo escolhe a textura pelo código da equipe. Não importe o GLB por cima desse modo automático.
+- Se a memória de imagens for insuficiente, a pintura passa a usar a cor da equipe. Se o cliente não conseguir criar malhas, aparece o modelo leve. Confira o Output. Para usar deliberadamente uma importação estática, nomeie o Model como FWSCarVisual em ServerStorage e defina UseNativeVisual=true. Esse modo usa a textura importada sem as animações do modo automático. ModelAssetId deve permanecer zero para o modo automático.
+- Para regenerar os dados a partir do arquivo original use Blender 4.3.2 com `blender -b -P tools/optimize_2026.py -- /caminho/2026_f1_car.glb` e depois `python tools/pack_2026.py` (numpy, Pillow, zstandard). O intermediário usa /tmp. Os scripts prepare_car.py, pack_car.py e upload_car.py são exclusivos do modelo Tevy antigo.
+- Harbor, Summit e Velocity receberam zebras nas curvas, áreas de escape coloridas, sinalização de aproximação em metros até referências de curva, boxes identificados por equipe e nova linha de chegada. Os traçados continuam fictícios e planos.
 
 ## First run (Windows / VS Code / Rojo 7)
 1. Clone or pull this repository: `git pull origin main`.
 2. In the repository root open the terminal and run `rojo serve`.
 3. Open a Baseplate/new place in Roblox Studio and connect using the Rojo plugin (localhost port 34872). Inspect and approve the sync. Existing unrelated instances are preserved by this project.
-4. **The model is now embedded in the scripts and loads automatically.** If needed, enable Allow Mesh / Image APIs under Experience Settings → Security and restart Play. The optimized FBX is also supplied for a native account-owned upload; see the 0.2.0 notes.
+4. **The model is now embedded in the scripts and loads automatically.** If needed, enable Allow Mesh / Image APIs under Experience Settings → Security and restart Play. Check Output for 18520 triangles.
 5. Press Play. The server creates Harbor Test Circuit automatically with the 22-slot grid. Click ENTRAR NO CARRO. If local mesh APIs cannot construct the car, the local lightweight car stays visible and an Output warning explains the problem.
 6. To test multiplayer in Studio, use Test > Start with two clients. Only the first player in an unpublished Studio place gets test owner rights. In a published user-owned place the real creator automatically gets owner rights; group rank 255 is accepted for a group-owned place.
 
@@ -43,10 +53,12 @@ Commands can be entered in Roblox chat with `/fws` or in the Race Control comman
 - Owner-only session-local Btools: add/move/delete temporary blocks. Admin fly, freeze, bring, teleport, respawn, kick.
 
 ## Important limitations
-0.3.0 is a **playable prototype**, not the final sim. Physics use a server-authoritative planar kinematic model, not a wheel-by-wheel suspension/tyre solver. Exact interval timing, sector-specific 2026 rules, real track authorization, tyre compounds/pit stops, weather, radio, persistent league results, external OBS overlay feed and complete localization are later milestones. Steering assist, auto/manual gears, basic fuel and tyre degradation are present. No mechanical damage. Race gaps and minimap positions are approximate. The optimized dynamic mesh uses the original source geometry and a custom livery atlas with team-tinted accent pieces; unique sponsor textures for all 11 teams are future work.
+0.4.0 is a **playable prototype**, not the final sim. Physics use a server-authoritative planar kinematic model, not a wheel-by-wheel suspension/tyre solver. Exact interval timing, sector-specific 2026 rules, real track authorization, tyre compounds/pit stops, weather, radio, persistent league results, external OBS overlay feed and complete localization are later milestones. Steering assist, auto/manual gears, basic fuel and tyre degradation are present. No mechanical damage. Race gaps and minimap positions are approximate. The optimized dynamic mesh uses the original source geometry and a custom livery atlas with team-tinted accent pieces; unique sponsor textures for all 11 teams are future work.
 Roblox Studio runtime, 22-client latency and mobile are not tested in this environment. Touch controls target landscape devices.
 
-## 0.2.0 — visual and circuit overhaul
+## Historical notes (0.2.0 and 0.3.0 only, superseded by 0.4.0)
+
+### 0.2.0 — visual and circuit overhaul
 
 - New compact driving, broadcast and Race Control interface. Press **P** to reopen the paddock while driving; F2/F3/F4 for the other panels.
 - Three extended original circuits (2.55–3.15 km), shared-edge triangulated asphalt, wider track, straight 22-car grid, grass tiles, barriers, garages, pit lane and grandstand.
@@ -56,7 +68,7 @@ Roblox Studio runtime, 22-client latency and mobile are not tested in this envir
 - If you prefer a permanent native uploaded asset, the optional `tools/upload_car.py` uploads the optimized FBX using a private Roblox Open Cloud key and writes only its asset ID into `src/server/CarAssetConfig.lua`. It does not save the key. The asset must belong to or be shared with the creator. An existing ServerStorage/FWSCarVisual still takes priority; the optimized renderer is the fallback.
 - Dynamic model creation and on-screen visuals require Studio playtesting. The offline tests check compressed geometry, exact atlas payload, triangle indices, track projection/ribbon/grid, energy rules, Luau compile and Rojo build. Pit lane is scenery for now, no pit stops yet. Actual FIA-labeled circuits still require licensed data.
 
-## 0.3.0 — piloto e transmissão
+### 0.3.0 — piloto e transmissão
 
 - No paddock, escolha Assistido ou Simulação antes de entrar. O primeiro usa câmbio e aero automáticos e direção progressiva. O segundo usa marchas manuais, aero manual e uma aproximação de aderência combinada em frenagens e acelerações. As duas opções podem ser ajustadas na terceira página do MFD.
 - M ou direcional horizontal troca a página do MFD. G ou direcional para cima alterna Economia, Equilibrado e Ataque (75, 200 e 300 kW de base em aceleração plena, sujeitos aos limites de energia e velocidade). O comando também aceita `ers save`, `ers balanced` e `ers attack`. Os LEDs indicam proximidade da troca por velocidade relativa à marcha, sem simular RPM.

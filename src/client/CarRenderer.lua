@@ -1,5 +1,5 @@
 -- Client-only visual renderer. The server still owns car positions, timing and physics.
--- All geometry and painting data derive from the licensed CC0 Tevy asset.
+-- 2026 F1 CAR by Abu Saif (CC BY 4.0), adapted for FWS. See assets/LICENSE.md.
 local AssetService=game:GetService("AssetService")
 local EncodingService=game:GetService("EncodingService")
 local RunService=game:GetService("RunService")
@@ -10,14 +10,20 @@ local templates={};local retained={};local active={}
 local function decode(s)
  return EncodingService:DecompressBuffer(EncodingService:Base64Decode(buffer.fromstring(s)),Enum.CompressionAlgorithm.Zstd)
 end
-local function texture()
- local bytes=decode(Data.texture);local n=Data.atlasSize
+local skins={}
+local function texture(code)
+ local bytes=decode(Data.skins[code]);local n=Data.atlasSize
  assert(buffer.len(bytes)==n*n*4,"atlas length mismatch")
  local ok,image=pcall(function()
   local i=AssetService:CreateEditableImage({Size=Vector2.new(n,n)})
   assert(i,"EditableImage memory budget unavailable");i:WritePixelsBuffer(Vector2.zero,Vector2.new(n,n),bytes);return i
  end)
- if ok then table.insert(retained,image);return Content.fromObject(image),bytes end
+ if ok then
+  table.insert(retained,image)
+  skins[code]=Content.fromObject(image)
+  return skins[code],bytes
+ end
+ skins[code]=false
  warn("[FWS] EditableImage unavailable; using baked vertex colors instead: "..tostring(image))
  return nil,bytes
 end
@@ -44,6 +50,10 @@ local function buildMesh(g,textureContent,pixels)
   if not textureContent then
    local n=Data.atlasSize;local x=math.clamp(math.floor(u*n),0,n-1);local y=math.clamp(math.floor(v*n),0,n-1);local q=(y*n+x)*4
    local r,green,b=buffer.readu8(pixels,q),buffer.readu8(pixels,q+1),buffer.readu8(pixels,q+2)
+   if g.name=="paint" or g.name=="front_aero" then
+    local light=math.max(r,green,b)
+    r,green,b=light,light,light
+   end
    local key=r*65536+green*256+b
    if not colorCache[key] then colorCache[key]=mesh:AddColor(Color3.fromRGB(r,green,b),1) end
    colors[i+1]=colorCache[key]
@@ -74,10 +84,19 @@ local function attach(model,folder)
  if model:GetAttribute("ImportedVisual")==true or not model.PrimaryPart or active[model] then return end
  local localFolder=Instance.new("Folder");localFolder.Name="Visual_"..model.Name
  local parts={}
+ local code=model:GetAttribute("TeamCode") or "APX"
+ if Renderer.status=="ready" and skins.APX and skins[code]==nil and Data.skins[code] then
+  texture(code)
+ end
  for _,entry in ipairs(Renderer.status=="ready" and templates or {}) do
   local p=entry.part:Clone()
   p.CFrame=model.PrimaryPart.CFrame*CFrame.new(entry.center)
-  if entry.name=="accent" then p.Color=model:GetAttribute("TeamColor") or Color3.fromRGB(235,42,60) end
+  if skins[code] then
+   p.TextureContent=skins[code]
+  elseif entry.name=="paint" or entry.name=="front_aero" then
+   p.TextureContent=Content.none
+   p.Color=model:GetAttribute("TeamColor") or Color3.fromRGB(235,42,60)
+  end
   p.Parent=localFolder;table.insert(parts,{p=p,center=entry.center,name=entry.name})
  end
  local spare
@@ -102,19 +121,19 @@ end
 function Renderer.start()
   task.spawn(function()
    local ok,err=pcall(function()
-    local tc,pixels=texture()
+    local tc,pixels=texture("APX")
     for _,g in ipairs(Data.groups) do table.insert(templates,buildMesh(g,tc,pixels)) end
    end)
    if not ok then
     Renderer.status="failed";Renderer.error=tostring(err)
     for _,t in ipairs(templates) do t.part:Destroy() end
     for _,r in ipairs(retained) do pcall(function() r:Destroy() end) end
-    warn("[FWS] Automatic car visual unavailable. Enable Mesh / Image APIs in Studio Security, or use optimized FBX. "..tostring(err))
+    warn("[FWS] Automatic car visual unavailable. Enable Mesh / Image APIs in Studio Security, or use assets/2026/FWS26.glb. "..tostring(err))
     table.clear(templates)
     table.clear(retained)
    else
     Renderer.status="ready"
-   print("[FWS] Optimized textured car loaded locally: "..Data.triangles.." triangles.")
+    print("[FWS] Optimized textured car loaded locally: "..Data.triangles.." triangles.")
    end
   end)
   local folder=Instance.new("Folder");folder.Name="FWSClientVisuals";folder.Parent=workspace
@@ -144,7 +163,7 @@ function Renderer.start()
     local distance=(target.Position-r.last).Magnitude;r.last=target.Position
     if distance>80 then r.cf=target else r.cf=r.cf:Lerp(target,1-math.exp(-dt*24)) end
     if r.spare then r.spare:PivotTo(r.cf);continue end
-    if distance<80 then r.spin=(r.spin-distance/1.277)%(math.pi*2) end
+    if distance<80 then r.spin=(r.spin-distance/1.164)%(math.pi*2) end
     r.steer+=(math.clamp(model:GetAttribute("Steer") or 0,-1,1)-r.steer)*math.min(1,dt*12)
     r.aero+=((model:GetAttribute("Aero")==true and 1 or 0)-r.aero)*math.min(1,dt*8)
     for _,p in ipairs(r.parts) do

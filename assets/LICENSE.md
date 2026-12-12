@@ -1,4 +1,10 @@
-# FWS-26 visual
+# FWS26 (0.4.0)
+
+[2026 F1 CAR](https://sketchfab.com/3d-models/2026-f1-car-2ab508a1dc614e9d9c82e29a7c05dfe2) by [Abu Saif](https://sketchfab.com/abuhossain844), [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Attribution from the supplied GLB metadata. Keep attribution and license with redistributed derivatives and in game credits.
+
+FWS changes include mesh simplification, duplicate removal, component grouping, axis and scale conversion, normals, UV mapping, team artwork and runtime serialization. This covers assets/2026, src/client/CarMeshes and CarAssetData in 0.4.0. The author does not endorse this adaptation.
+
+## Legacy Tevy visual (0.2–0.3)
 
 Original geometry: **Open-Wheel Formula Car** by Tevy, v1 LOD1 (CC0 1.0 Universal).
 Source: https://tevy.dev/models/formula-car
